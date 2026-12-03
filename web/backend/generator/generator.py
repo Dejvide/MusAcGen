@@ -369,7 +369,7 @@ class MusAcGen:
         input_events = midi_to_events(midi_absolute_fn)
         events, melody = extract_instruments(input_events, [self.INSTRUMENTS_TO_MIDI["piano"]])
         
-        reference_absolute_fn = self.create_reference_midi(os.path.splitext(os.path.basename(midi_absolute_fn))[0], instruments, key, mode)
+        reference_absolute_fn = self.create_reference_midi(os.path.splitext(midi_absolute_fn)[0], instruments, key, mode)
         reference_events = midi_to_events(reference_absolute_fn)
         
         length = self.get_audio_length(file_location) # time in seconds
@@ -383,7 +383,7 @@ class MusAcGen:
             top_p=0.98
         )
         
-        midi_file_name = self.synthesize(accompaniment_events,os.path.splitext(os.path.basename(file_location))[0])
+        midi_file_name = self.synthesize(accompaniment_events,os.path.splitext(file_location)[0])
         
         xml_path, pdf_path = self.midiToMusicXML_MuseScore(midi_file_name)
         return midi_file_name, xml_path, pdf_path
