@@ -2,7 +2,7 @@
 
 
 # Binary paths --------------------
-MUSESCORE_PATH = r".\web\backend\generator\midi2scoretf_files\MuseScore\MuseScorePortable\MuseScorePortable.exe"
+MUSESCORE_PATH = r".\web\backend\generator\midi2scoretf_files\MuseScore\MuseScorePortable\App\MuseScore\bin\MuseScore4.exe"
 LD_PATH = ""#"miniconda3/envs/thesis/x86_64-conda-linux-gnu/sysroot/usr/lib64:"
 
 

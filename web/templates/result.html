@@ -21,14 +21,23 @@
             <a href="/downloadMidi" class="btn btn-download" download>Download</a>
         </div>
 
-        <div class="controls">
-            <!-- the play button is disabled until the script is loaded -->
-            <button id="playPause" disabled> Play / Pause </button>
-        </div>
-        <!-- container for the sheet music -->
-        <div id="alphaTab" data-xml-url="/downloadXml"></div>
-        <!-- load the script -->
-        <script src="{{ static_url('js/alphaTabPlayer.js') }}"></script>
+        <div id="osmdContainer"></div>
+        <script src="{{ static_url('js/opensheetmusicdisplay.min.js') }}"></script>
+        <script>
+        var osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay("osmdContainer");
+        osmd.setOptions({
+            backend: "svg",
+            drawTitle: false,
+            // drawingParameters: "compacttight" // don't display title, composer etc., smaller margins
+        });
+        osmd
+            .load("/downloadXml")
+            .then(
+            function() {
+                osmd.render();
+            }
+            );
+        </script>
 
     </body>
 </html>

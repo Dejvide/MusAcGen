@@ -31,6 +31,11 @@ import torch
 
 from midi2scoretransformer.models.roformer import Roformer as Midi2ScoreModel
 from midi2scoretransformer.utils import quantize_path as midi_2_score_convert
+from midi2scoretransformer.score_utils import convert_with_musescore
+
+from pathlib import Path
+import subprocess
+from midi2scoretransformer.constants import MUSESCORE_PATH
 
 
 class MusAcGen:
@@ -251,9 +256,37 @@ class MusAcGen:
         # makeNotation=False is a must, since otherwise the standard music21 model would change the notation for worse
         score.write("musicxml", fp=xml_path, makeNotation=False)
         return xml_path
-        
-        
-            
+    
+    def midiToMusicXML_MuseScore(self, absolute_fn):
+        xml_path = os.path.splitext(absolute_fn)[0] + ".musicxml"
+
+        # make a copy of all system variables 
+        env = os.environ.copy()
+        # removes the variable QT_QPA_PLATFORM, if it existed
+        # reason: QT_QPA_PLATFORM does not work on Windows properly (nt - python name for windows)
+        if os.name == "nt":
+            env.pop("QT_QPA_PLATFORM", None)
+        # however, if the app is being run on other OS (linux, macOS), we set the variable
+        else:
+            env["QT_QPA_PLATFORM"] = "offscreen"
+
+        # run musescore to convert midi to musicxml
+        subprocess.run(
+            [MUSESCORE_PATH, "-o", xml_path, absolute_fn],
+            # let python check the return code, and throw an Exception in case of an error
+            check=True,
+            # input the modified system variables
+            env=env,
+            # makes the run silent 
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+        if not Path(xml_path).exists():
+            raise FileNotFoundError(f"MuseScore did not create the file on path: {xml_path}")
+
+        return xml_path
+                    
         
             
     # the MIDI synthesis script
@@ -287,7 +320,7 @@ class MusAcGen:
         
         midi_file_name = self.synthesize(accompaniment_events,os.path.splitext(os.path.basename(file_location))[0])
         
-        xml_path = self.midiToMusicXML_MIDI2ScoreTF(midi_file_name)
+        xml_path = self.midiToMusicXML_MuseScore(midi_file_name)
         return midi_file_name, xml_path
 
 
