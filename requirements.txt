@@ -1,0 +1,2 @@
+-e ./web/backend/generator/midi2scoretf_files
+-e ./web/backend/generator/midi2scoretf_files/amtevaluation.github.io-python-wrapper

@@ -27,6 +27,12 @@ import scipy.signal
 
 import music21
 
+import torch
+
+from midi2scoretransformer.models.roformer import Roformer as Midi2ScoreModel
+from midi2scoretransformer.utils import quantize_path as midi_2_score_convert
+
+
 class MusAcGen:
     def __init__(self):
         # load an anticipatory music transformer
@@ -38,6 +44,7 @@ class MusAcGen:
 
         self.OUTPUT_DIR = "./web/backend/generator/tmp"
 
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
         # a MIDI synthesizer
         # self.fs = midi2audio.FluidSynth('/usr/share/sounds/sf2/FluidR3_GM.sf2')
 
@@ -208,7 +215,7 @@ class MusAcGen:
         
         return final_midi_path
     
-    def midiToMusicXML(self, absolute_fn):
+    def midiToMusicXML_music21(self, absolute_fn):
         xml_path = os.path.splitext(absolute_fn)[0]+".musicxml"
         # load the midi 
         score = music21.converter.parse(absolute_fn)
@@ -225,6 +232,29 @@ class MusAcGen:
             
         score.write("musicxml", fp=xml_path)
         return xml_path
+    
+    def midiToMusicXML_MIDI2ScoreTF(self, absolute_fn):
+        xml_path = os.path.splitext(absolute_fn)[0]+".musicxml"
+        # load the saved weights for the model
+        ckpt_path = r".\web\backend\generator\midi2scoretf_files\MIDI2ScoreTransformer-main\midi2scoretransformer\weights\MIDI2ScoreTF.ckpt"
+        
+        # load the pretrained parameters (checkpoint)
+        midi2score_model = Midi2ScoreModel.load_from_checkpoint( 
+                                                                ckpt_path, 
+                                                                map_location = self.device,
+                                                                weights_only=False)
+        midi2score_model.to(self.device)
+        midi2score_model.eval()
+        
+        
+        score = midi_2_score_convert(absolute_fn, midi2score_model)
+        # makeNotation=False is a must, since otherwise the standard music21 model would change the notation for worse
+        score.write("musicxml", fp=xml_path, makeNotation=False)
+        return xml_path
+        
+        
+            
+        
             
     # the MIDI synthesis script
     def synthesize(self,accompaniment_events,name_without_ext):
@@ -256,7 +286,8 @@ class MusAcGen:
         )
         
         midi_file_name = self.synthesize(accompaniment_events,os.path.splitext(os.path.basename(file_location))[0])
-        xml_path = self.midiToMusicXML(midi_file_name)
+        
+        xml_path = self.midiToMusicXML_MIDI2ScoreTF(midi_file_name)
         return midi_file_name, xml_path
 
 
