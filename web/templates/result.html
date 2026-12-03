@@ -7,6 +7,8 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Monoton&display=swap" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Monoton&display=swap" rel="stylesheet">
+        <!-- script for OSMD -->
+        <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@latest/build/opensheetmusicdisplay.min.js"></script>
         <!-- script for alphatab player -->
         <script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@latest/dist/alphaTab.min.js"></script>
     </head>
@@ -19,25 +21,54 @@
         <div class="actions">
             <a href="/" class="btn btn-back">Return</a>
             <a href="/downloadMidi" class="btn btn-download" download>Download</a>
+            <button id="btnPlayPause" class="btn btn-play" disabled>Loading...</button>
+            <button id="btnStop" class="btn btn-stop" disabled>Stop</button>
         </div>
 
         <div id="osmdContainer"></div>
-        <script src="{{ static_url('js/opensheetmusicdisplay.min.js') }}"></script>
-        <script>
-        var osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay("osmdContainer");
-        osmd.setOptions({
-            backend: "svg",
-            drawTitle: false,
-            // drawingParameters: "compacttight" // don't display title, composer etc., smaller margins
-        });
-        osmd
-            .load("/downloadXml")
-            .then(
-            function() {
-                osmd.render();
-            }
-            );
-        </script>
+        <div id="alphaTab" style="position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none;"></div>
 
+        <script>
+            const btnPlay = document.getElementById("btnPlayPause");
+            const btnStop = document.getElementById("btnStop");
+            const LATENCY_TICKS = 150;
+            let isPlaying = false;
+
+            // drawing the notes with OSMD
+            const osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay("osmdContainer", { backend: "svg", drawTitle: false });
+            osmd.load("/downloadXml").then(() => { osmd.render(); osmd.cursor.reset(); osmd.cursor.show(); });
+
+            // the sound player by alphatab
+            const api = new alphaTab.AlphaTabApi(document.getElementById("alphaTab"), {
+                file: "/downloadXml",
+                player: { 
+                    enablePlayer: true, 
+                    enableCursor: false,
+                    enableUserInteraction: false,
+                    soundFont: "https://cdn.jsdelivr.net/npm/@coderline/alphatab@latest/dist/soundfont/sonivox.sf2" }
+            });
+
+            // The controls and synchronization of the cursor (sound and cursor movement )
+            api.playerReady.on(() => { btnPlay.disabled = btnStop.disabled = false; btnPlay.textContent = "Play"; });
+            api.playerStateChanged.on(e => {
+                isPlaying = (e.state === 1);
+                btnPlay.textContent = isPlaying ? "Pause" : "Play"
+            });
+            api.playerFinished.on(() => { isPlaying = false; api.stop(); api.tickPosition = 0; osmd.cursor?.reset(); });
+            api.playerPositionChanged.on(e => {
+                if (!isPlaying || !osmd.cursor) return;
+                const pos = (e.currentTick + LATENCY_TICKS) / 3840;
+                if (osmd.cursor.iterator.CurrentSourceTimestamp.RealValue > pos + 0.0001) osmd.cursor.reset();
+                if (osmd.cursor.iterator.CurrentSourceTimestamp.RealValue <= pos + 0.0001 && !osmd.cursor.iterator.EndReached) {
+                    while (!osmd.cursor.iterator.EndReached && osmd.cursor.iterator.CurrentSourceTimestamp.RealValue <= pos + 0.0001) {
+                        osmd.cursor.next();
+                    }
+                    osmd.cursor.previous();
+                }
+            });
+
+            btnPlay.onclick = () => api.playPause();
+            btnStop.onclick = () => { isPlaying = false; api.stop(); api.tickPosition = 0; osmd.cursor?.reset(); };
+        </script>
     </body>
 </html>

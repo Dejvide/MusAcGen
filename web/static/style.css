@@ -76,3 +76,13 @@ h3{
   color: #fff;
   box-shadow: 0 4px 12px rgba(146, 37, 235, 0.4);
 }
+
+
+#osmdContainer {
+    background-color: #ffffff;
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 30px 25px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
