@@ -40,13 +40,14 @@ from midi2scoretransformer.constants import MUSESCORE_PATH
 
 class MusAcGen:
     def __init__(self):
-        # load an anticipatory music transformer
-        self.AMT_model = AutoModelForCausalLM.from_pretrained('stanford-crfm/music-medium-800k').cuda()
+        
         
         self.AMT_SMALL_MODEL = 'stanford-crfm/music-small-800k'     # faster inference, worse sample quality
         self.AMT_MEDIUM_MODEL = 'stanford-crfm/music-medium-800k'   # slower inference, better sample quality
         self.AMT_LARGE_MODEL = 'stanford-crfm/music-large-800k'     # slowest inference, best sample quality
 
+        # load an anticipatory music transformer
+        self.AMT_model = AutoModelForCausalLM.from_pretrained(self.AMT_SMALL_MODEL).cuda()
         self.OUTPUT_DIR = "./web/backend/generator/tmp"
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -56,7 +57,7 @@ class MusAcGen:
                                     "clean-electric" : 28,
                                     "distorted-electric" : 30,
                                     "bass" : 34,
-                                    "drums" : 0, # a special case, we set the is drum flag
+                                    "drums" : 0, # a special case, we also need to set the "is_drum" flag
                                     "trumpet" : 57,
                                     "flute" : 74,
                                     "saxophone" : 65,
@@ -152,7 +153,7 @@ class MusAcGen:
         # creating the midi
         midi = pretty_midi.PrettyMIDI()
         # setting the instrument to piano
-        instrument = pretty_midi.Instrument(program=0)
+        instrument = pretty_midi.Instrument(program=self.INSTRUMENTS_TO_MIDI["piano"])
         
         
         # stores all the midi float values of the current note 
@@ -300,7 +301,11 @@ class MusAcGen:
             raise FileNotFoundError(f"MuseScore did not create the file on path: {xml_path}")
 
         return xml_path, pdf_path
-                    
+               
+    def get_audio_length(self, file_path):
+        audio_data, sample_rate = librosa.load(file_path)
+        return librosa.get_duration(y=audio_data, sr=sample_rate)     
+    
     def create_reference_midi(self, base_fn, instruments, key, mode):
         input_midi_length = 0.1
         input_midi = pretty_midi.PrettyMIDI()
@@ -315,6 +320,18 @@ class MusAcGen:
                 midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=42, start=0, end=input_midi_length)) # pitch 42 = hihat
                 midi_inst.notes.append(pretty_midi.Note(velocity=100, pitch=36, start=0, end=input_midi_length)) # pitch 36 = bass drum
                 midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=49, start=0, end=input_midi_length)) # pitch 49 = crash
+            
+                # for step in range(8):
+                #     time = step * 0.25
+                    
+                #     midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=42, start=time, end=time + 0.1))
+                    
+                #     if step in (0, 4):
+                #         midi_inst.notes.append(pretty_midi.Note(velocity=100, pitch=36, start=time, end=time + 0.2))
+                        
+                #     if step in (2, 6):
+                #         midi_inst.notes.append(pretty_midi.Note(velocity=100, pitch=38, start=time, end=time + 0.2))
+            
             else:
                 # we obtain the id of the tonic and play a short chord in the beginning with every instrument
                 tonic = pretty_midi.note_name_to_number(key+"4")
@@ -323,7 +340,7 @@ class MusAcGen:
                 midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=tonic+3+(mode=="major"), start=0, end=input_midi_length))
                 
             input_midi.instruments.append(midi_inst)
-        output_fn = base_fn+".mid"
+        output_fn = base_fn+"_refer.mid"
         input_midi.write(output_fn)
         return output_fn
         
@@ -350,17 +367,19 @@ class MusAcGen:
         midi_absolute_fn = self.audioToMidi_pyin_v2(absolute_fn)
         
         input_events = midi_to_events(midi_absolute_fn)
+        events, melody = extract_instruments(input_events, [self.INSTRUMENTS_TO_MIDI["piano"]])
         
         reference_absolute_fn = self.create_reference_midi(os.path.splitext(os.path.basename(midi_absolute_fn))[0], instruments, key, mode)
         reference_events = midi_to_events(reference_absolute_fn)
-        length = 10 # time in seconds
+        
+        length = self.get_audio_length(file_location) # time in seconds
 
         accompaniment_events = generate(
             self.AMT_model, 
             start_time=0, 
             end_time=length, 
-            inputs=reference_events,
-            controls=input_events,
+            inputs=reference_events+input_events,
+            controls=events,
             top_p=0.98
         )
         
