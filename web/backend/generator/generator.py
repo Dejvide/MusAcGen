@@ -1,4 +1,4 @@
-import sys,time, os
+import sys,time, os, gc
 
 import midi2audio
 import transformers
@@ -47,7 +47,7 @@ class MusAcGen:
         self.AMT_LARGE_MODEL = 'stanford-crfm/music-large-800k'     # slowest inference, best sample quality
 
         # load an anticipatory music transformer
-        self.AMT_model = AutoModelForCausalLM.from_pretrained(self.AMT_SMALL_MODEL).cuda()
+        self.AMT_model = AutoModelForCausalLM.from_pretrained(self.AMT_SMALL_MODEL,torch_dtype=torch.float16,).cuda()
         self.OUTPUT_DIR = "./web/backend/generator/tmp"
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -360,7 +360,9 @@ class MusAcGen:
         return midi_file_name
     
     def generateUsingAMT(self, file_location, instruments, key, mode):
-        
+        # clear cache in between the generations
+        gc.collect()
+        torch.cuda.empty_cache()
         
         
         absolute_fn = os.path.abspath(file_location)
@@ -374,16 +376,17 @@ class MusAcGen:
         
         length = self.get_audio_length(file_location) # time in seconds
 
-        accompaniment_events = generate(
-            self.AMT_model, 
-            start_time=0, 
-            end_time=length, 
-            inputs=reference_events+input_events,
-            controls=events,
-            top_p=0.98
-        )
+        with torch.inference_mode():
+            accompaniment_events = generate(
+                self.AMT_model, 
+                start_time=0, 
+                end_time=length, 
+                inputs=reference_events+input_events,
+                controls=events,
+                top_p=0.98
+            )
         
-        midi_file_name = self.synthesize(accompaniment_events,os.path.splitext(file_location)[0])
+        midi_file_name = self.synthesize(accompaniment_events,os.path.splitext(os.path.basename(file_location))[0])
         
         xml_path, pdf_path = self.midiToMusicXML_MuseScore(midi_file_name)
         return midi_file_name, xml_path, pdf_path
