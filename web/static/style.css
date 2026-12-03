@@ -28,8 +28,18 @@ h3{
     justify-content: center;
     align-items: center;
     gap: 12px;
-    margin: 40px auto;
+    margin: 40px auto 30px auto;
   }
+
+  .upload-details{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 30px auto 30px auto;
+    width: 50%;
+  }
+
 
 
 .btn {
@@ -85,4 +95,103 @@ h3{
     padding: 30px 25px;
     border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+/* generally used download menu for options */
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-menu {
+    display: none; /* hidden by default */
+    position: absolute;
+    top: 100%; 
+    left: 0;
+    background: #ffffff;
+    min-width: 160px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+    z-index: 100;
+}
+
+.dropdown:hover .dropdown-menu {
+    display: block;
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 10px 16px;
+    color: #222;
+    text-decoration: none;
+}
+
+.dropdown-menu a:hover {
+    background: #f2f2f2;
+}
+
+
+
+.multichoice,
+.singlechoice {
+    position: relative;
+    display: inline-block;
+}
+
+.multichoice summary,
+.singlechoice summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+.multichoice summary::-webkit-details-marker,
+.singlechoice summary::-webkit-details-marker {
+    display: none;
+}
+
+.multichoice-menu,
+.singlechoice-menu {
+    width: 100%;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 6px;
+    background: #e2c3ff;
+    min-width: 180px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    padding: 6px 0;
+    z-index: 100;
+}
+
+.multichoice-menu label,
+.singlechoice-menu label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    color: #222;
+    cursor: pointer;
+}
+
+.multichoice-menu label:hover,
+.singlechoice-menu label:hover {
+    background: #d3b6ee;
+}
+
+.singlechoice-menu input[type="radio"] {
+    display: none;
+}
+
+.singlechoice-menu label:has(input:checked) {
+    background: #eaeaea;
+    font-weight: 600;
+}
+
+.separator {
+  background: #404040a3;
+  height: 1px;
+  width: 50%;
+  margin: 0 auto;
 }

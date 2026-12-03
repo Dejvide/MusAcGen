@@ -20,7 +20,14 @@
         
         <div class="actions">
             <a href="/" class="btn btn-back">Return</a>
-            <a href="/downloadMidi" class="btn btn-download" download>Download</a>
+            <div class="dropdown">
+                <button class="btn btn-download">Download ▾</button>
+                <div class="dropdown-menu">
+                    <a href="/downloadMidi" download>MIDI (.mid)</a>
+                    <a href="/downloadPdf" download>PDF (.pdf)</a>
+                    <a href="/downloadXml" download>MusicXML (.xml)</a>
+                </div>
+            </div>
             <button id="btnPlayPause" class="btn btn-play" disabled>Loading...</button>
             <button id="btnStop" class="btn btn-stop" disabled>Stop</button>
         </div>

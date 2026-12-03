@@ -2,7 +2,7 @@
 <html>
     <head>
         <title>MusAcGen</title>
-        <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+        <link rel="stylesheet" href="{{ static_url('style.css') }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Monoton&display=swap" rel="stylesheet">
@@ -12,12 +12,96 @@
         <h1>MusAcGen</h1>
         <h2>Music Accompaniment Generator</h2>
 
-        
+
         <form class="upload" action="/upload" method="post" enctype="multipart/form-data">
-        <label class="btn btn-select">
-            <label for="audio-file">Choose an audio file:</label>
-            <input type="file" name="file" id="audio-file" accept="audio/*" required>
-        </label>
-        <button type="submit" class="btn btn-upload">Upload</button>
+            <label class="btn btn-select">
+                <label for="audio-file">Choose an audio file:</label>
+                <input type="file" name="file" id="audio-file" accept="audio/*" required>
+            </label>
+            <button type="submit" class="btn btn-upload">Upload</button>
+
+            <div class="separator"></div>
+            <div class="upload-details">
+                <!-- Instruments dropdown -->
+                <details class="multichoice" id="instruments">
+                    <summary class="btn">Choose Accompanying Instruments</summary>
+                    <div class="multichoice-menu">
+                        <label><input type="checkbox" name="instruments" value="vocals"> Vocals</label>
+                        <label><input type="checkbox" name="instruments" value="acoustic"> Acoustic Guitar</label>
+                        <label><input type="checkbox" name="instruments" value="electric"> Electric Guitar</label>
+                        <label><input type="checkbox" name="instruments" value="bass"> Bass Guitar</label>
+                        <label><input type="checkbox" name="instruments" value="drums"> Drums</label>
+                        <label><input type="checkbox" name="instruments" value="trumpet"> Trumpet</label>
+                        <label><input type="checkbox" name="instruments" value="flute"> Flute</label>
+                        <label><input type="checkbox" name="instruments" value="saxophone"> Saxophone</label>
+                        <label><input type="checkbox" name="instruments" value="violin"> Violin</label>
+                    </div>
+                </details>
+
+                <details class="singlechoice" id="key">
+                    <summary class="btn">Choose the key</summary>
+                    <div class="singlechoice-menu" name="key">
+                        <label><input type="radio" name="key" value="C"> C</label>
+                        <label><input type="radio" name="key" value="C#"> C#</label>
+                        <label><input type="radio" name="key" value="D"> D</label>
+                        <label><input type="radio" name="key" value="D#"> D#</label>
+                        <label><input type="radio" name="key" value="E"> E</label>
+                        <label><input type="radio" name="key" value="F"> F</label>
+                        <label><input type="radio" name="key" value="F#"> F#</label>
+                        <label><input type="radio" name="key" value="G"> G</label>
+                        <label><input type="radio" name="key" value="G#"> G#</label>
+                        <label><input type="radio" name="key" value="A"> A</label>
+                        <label><input type="radio" name="key" value="A#"> A#</label>
+                        <label><input type="radio" name="key" value="B"> B</label>
+                        <label><input type="radio" name="key" value="C"> C</label>
+                    </div>
+                </details>
+
+                <details class="singlechoice" id="mode">
+                    <summary class="btn">Choose the mode</summary>
+                    <div class="singlechoice-menu" name="mode">
+                        <label><input type="radio" name="mode" value="major"> Major</label>
+                        <label><input type="radio" name="mode" value="minor"> Minor</label>
+                    </div>
+                </details>
+            </div>
+        </form>
+        <script>
+            document.querySelectorAll(".multichoice, .singlechoice").forEach(dropdown => {
+                const summary = dropdown.querySelector("summary");
+                const inputs = dropdown.querySelectorAll("input");
+                const defaultText = summary.textContent;
+                const isSingle = dropdown.classList.contains("singlechoice");
+                
+                // update the summary by selected options
+                const updateLabel = () => {
+                    const selected = [...inputs]
+                        .filter(i => i.checked)
+                        // for every selected option takes the parent element (label)
+                        .map(i => i.parentElement.textContent.trim());
+                    if ( selected.join(", ").length == 0){
+                        summary.textContent = defaultText
+                    } else if (selected.join(", ").length > 0 && selected.join(", ").length < 30){
+                        summary.textContent = `${selected.join(", ")} ▾`
+                    } else {
+                        summary.textContent = selected.join(", ").slice(0,27) + `...▾`
+                    }
+
+                };
+
+                updateLabel();
+
+                inputs.forEach(input => input.addEventListener("change", () => {
+                    updateLabel();
+                    if (isSingle) dropdown.removeAttribute("open");
+                }));
+            });
+
+            document.addEventListener("click", e => {
+                document.querySelectorAll(".multichoice[open], .singlechoice[open]").forEach(dropdown => {
+                    if (!dropdown.contains(e.target)) dropdown.removeAttribute("open");
+                });
+            });
+        </script>
     </body>
 </html>

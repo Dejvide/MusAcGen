@@ -1,7 +1,7 @@
 from web.backend.generator.generator import MusAcGen
 
 import shutil, os
-from fastapi import FastAPI, Request, UploadFile, File
+from fastapi import FastAPI, Request, UploadFile, File, Form
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -40,7 +40,12 @@ async def home(request: Request):
 
 # upload button
 @webapp.post("/upload")
-async def upload_audio(file: UploadFile = File(...)):
+async def upload_audio(file: UploadFile = File(...),
+                       instruments: list[str] = Form([]), # Form sets a default value
+                       key: str = Form("C"),
+                       mode: str = Form("Major")
+                       ):
+    
     file_path = UPLOAD_DIR +"/"+ file.filename
     
     # saving to UPLOAD_DIR 
@@ -48,16 +53,17 @@ async def upload_audio(file: UploadFile = File(...)):
         shutil.copyfileobj(file.file, buffer)
     
     gen = MusAcGen()
-    accomp_midi, accomp_xml = gen.generateUsingAMT(file_path)
+    accomp_midi, accomp_xml, accomp_pdf = gen.generateUsingAMT(file_path, instruments, key, mode,)
     
     response = RedirectResponse(url=f"/result", status_code=303)
     response.set_cookie("result_file_midi",accomp_midi,httponly=True)
     response.set_cookie("result_file_xml",accomp_xml,httponly=True)
+    response.set_cookie("result_file_pdf",accomp_pdf,httponly=True)
     return response
 
 @webapp.get("/result", response_class=HTMLResponse)
 async def result_page(request: Request):
-    if not request.cookies.get("result_file_midi") or not request.cookies.get("result_file_xml"):
+    if not request.cookies.get("result_file_midi") or not request.cookies.get("result_file_xml") or not request.cookies.get("result_file_pdf"):
         return RedirectResponse(url="/") 
     return templates.TemplateResponse(request=request, name="result.html")
 
@@ -74,3 +80,10 @@ async def download(request: Request):
     if not path:
         return HTMLResponse("No file", status_code=404)
     return FileResponse(path, media_type="application/vnd.recordare.musicxml+xml", filename=os.path.basename(path))
+
+@webapp.get("/downloadPdf")
+async def download(request: Request):
+    path = request.cookies.get("result_file_pdf")
+    if not path:
+        return HTMLResponse("No file", status_code=404)
+    return FileResponse(path, media_type="application/pdf", filename=os.path.basename(path))

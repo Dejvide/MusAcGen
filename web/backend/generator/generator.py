@@ -259,6 +259,7 @@ class MusAcGen:
     
     def midiToMusicXML_MuseScore(self, absolute_fn):
         xml_path = os.path.splitext(absolute_fn)[0] + ".musicxml"
+        pdf_path = os.path.splitext(absolute_fn)[0] + ".pdf"
 
         # make a copy of all system variables 
         env = os.environ.copy()
@@ -270,22 +271,23 @@ class MusAcGen:
         else:
             env["QT_QPA_PLATFORM"] = "offscreen"
 
-        # run musescore to convert midi to musicxml
-        subprocess.run(
-            [MUSESCORE_PATH, "-o", xml_path, absolute_fn],
-            # let python check the return code, and throw an Exception in case of an error
-            check=True,
-            # input the modified system variables
-            env=env,
-            # makes the run silent 
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        # run musescore to convert midi to musicxml and pdf
+        for out_path in (xml_path, pdf_path):
+            subprocess.run(
+                [MUSESCORE_PATH, "-o", out_path, absolute_fn],
+                check=True,
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
 
         if not Path(xml_path).exists():
             raise FileNotFoundError(f"MuseScore did not create the file on path: {xml_path}")
+        
+        if not Path(pdf_path).exists():
+            raise FileNotFoundError(f"MuseScore did not create the file on path: {xml_path}")
 
-        return xml_path
+        return xml_path, pdf_path
                     
         
             
@@ -302,7 +304,9 @@ class MusAcGen:
         mid.save(midi_file_name)
         return midi_file_name
     
-    def generateUsingAMT(self, file_location):
+    def generateUsingAMT(self, file_location, instruments, key, mode):
+        
+        
         
         absolute_fn = os.path.abspath(file_location)
         midi_absolute_fn = self.audioToMidi_pyin_v2(absolute_fn)
@@ -320,8 +324,8 @@ class MusAcGen:
         
         midi_file_name = self.synthesize(accompaniment_events,os.path.splitext(os.path.basename(file_location))[0])
         
-        xml_path = self.midiToMusicXML_MuseScore(midi_file_name)
-        return midi_file_name, xml_path
+        xml_path, pdf_path = self.midiToMusicXML_MuseScore(midi_file_name)
+        return midi_file_name, xml_path, pdf_path
 
 
 gen = MusAcGen()
