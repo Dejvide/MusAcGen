@@ -16,9 +16,9 @@ from anticipation.vocab import *
 
 import tensorflow as tf
 
-from basic_pitch.inference import predict, Model
-from basic_pitch.inference import predict_and_save
-from basic_pitch import ICASSP_2022_MODEL_PATH
+# from basic_pitch.inference import predict, Model
+# from basic_pitch.inference import predict_and_save
+# from basic_pitch import ICASSP_2022_MODEL_PATH
 
 import librosa
 import pretty_midi
@@ -50,6 +50,18 @@ class MusAcGen:
         self.OUTPUT_DIR = "./web/backend/generator/tmp"
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.INSTRUMENTS_TO_MIDI = {"vocals" : 55,
+                                    "piano" : 0,
+                                    "acoustic" : 26,
+                                    "clean-electric" : 28,
+                                    "distorted-electric" : 30,
+                                    "bass" : 34,
+                                    "drums" : 0, # a special case, we set the is drum flag
+                                    "trumpet" : 57,
+                                    "flute" : 74,
+                                    "saxophone" : 65,
+                                    "violin" : 41}
+        
         # a MIDI synthesizer
         # self.fs = midi2audio.FluidSynth('/usr/share/sounds/sf2/FluidR3_GM.sf2')
 
@@ -289,6 +301,32 @@ class MusAcGen:
 
         return xml_path, pdf_path
                     
+    def create_reference_midi(self, base_fn, instruments, key, mode):
+        input_midi_length = 0.1
+        input_midi = pretty_midi.PrettyMIDI()
+        # we set the key of the reference track
+        key_num = pretty_midi.key_name_to_key_number(key+("m" if mode=="minor" else ""))
+        input_midi.key_signature_changes.append(pretty_midi.KeySignature(key_number=key_num, time=0.0))
+        for inst in instruments:
+            midi_inst = pretty_midi.Instrument(program=self.INSTRUMENTS_TO_MIDI[inst], is_drum=(inst=="drums"), name=inst )
+            
+            if inst=="drums":
+                # we hit something at the beginning
+                midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=42, start=0, end=input_midi_length)) # pitch 42 = hihat
+                midi_inst.notes.append(pretty_midi.Note(velocity=100, pitch=36, start=0, end=input_midi_length)) # pitch 36 = bass drum
+                midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=49, start=0, end=input_midi_length)) # pitch 49 = crash
+            else:
+                # we obtain the id of the tonic and play a short chord in the beginning with every instrument
+                tonic = pretty_midi.note_name_to_number(key+"4")
+                midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=tonic, start=0, end=input_midi_length))
+                midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=tonic+7, start=0, end=input_midi_length))
+                midi_inst.notes.append(pretty_midi.Note(velocity=80, pitch=tonic+3+(mode=="major"), start=0, end=input_midi_length))
+                
+            input_midi.instruments.append(midi_inst)
+        output_fn = base_fn+".mid"
+        input_midi.write(output_fn)
+        return output_fn
+        
         
             
     # the MIDI synthesis script
@@ -312,12 +350,16 @@ class MusAcGen:
         midi_absolute_fn = self.audioToMidi_pyin_v2(absolute_fn)
         
         input_events = midi_to_events(midi_absolute_fn)
+        
+        reference_absolute_fn = self.create_reference_midi(os.path.splitext(os.path.basename(midi_absolute_fn))[0], instruments, key, mode)
+        reference_events = midi_to_events(reference_absolute_fn)
         length = 10 # time in seconds
 
         accompaniment_events = generate(
             self.AMT_model, 
             start_time=0, 
             end_time=length, 
+            inputs=reference_events,
             controls=input_events,
             top_p=0.98
         )
@@ -328,8 +370,8 @@ class MusAcGen:
         return midi_file_name, xml_path, pdf_path
 
 
-gen = MusAcGen()
-gen.generateUsingAMT("web/uploads/basa spaky test.mp3")    
+# gen = MusAcGen()
+# gen.generateUsingAMT("web/uploads/basa spaky test.mp3")    
     
         
         

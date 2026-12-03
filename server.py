@@ -53,7 +53,7 @@ async def upload_audio(file: UploadFile = File(...),
         shutil.copyfileobj(file.file, buffer)
     
     gen = MusAcGen()
-    accomp_midi, accomp_xml, accomp_pdf = gen.generateUsingAMT(file_path, instruments, key, mode,)
+    accomp_midi, accomp_xml, accomp_pdf = gen.generateUsingAMT(file_path, instruments, key, mode)
     
     response = RedirectResponse(url=f"/result", status_code=303)
     response.set_cookie("result_file_midi",accomp_midi,httponly=True)

@@ -13,13 +13,14 @@
         <h2>Music Accompaniment Generator</h2>
 
 
-        <form class="upload" action="/upload" method="post" enctype="multipart/form-data">
-            <label class="btn btn-select">
-                <label for="audio-file">Choose an audio file:</label>
-                <input type="file" name="file" id="audio-file" accept="audio/*" required>
-            </label>
-            <button type="submit" class="btn btn-upload">Upload</button>
-
+        <form action="/upload" method="post" enctype="multipart/form-data">
+            <div class = "upload">
+                <label class="btn btn-select">
+                    <label for="audio-file">Choose an audio file:</label>
+                    <input type="file" name="file" id="audio-file" accept="audio/*" required>
+                </label>
+                <button type="submit" class="btn btn-upload">Upload</button>
+            </div>
             <div class="separator"></div>
             <div class="upload-details">
                 <!-- Instruments dropdown -->
@@ -27,8 +28,10 @@
                     <summary class="btn">Choose Accompanying Instruments</summary>
                     <div class="multichoice-menu">
                         <label><input type="checkbox" name="instruments" value="vocals"> Vocals</label>
+                        <label><input type="checkbox" name="instruments" value="piano"> Piano</label>
                         <label><input type="checkbox" name="instruments" value="acoustic"> Acoustic Guitar</label>
-                        <label><input type="checkbox" name="instruments" value="electric"> Electric Guitar</label>
+                        <label><input type="checkbox" name="instruments" value="clean-electric"> Clean Electric Guitar</label>
+                        <label><input type="checkbox" name="instruments" value="distorted-electric"> Distorted Electric Guitar</label>
                         <label><input type="checkbox" name="instruments" value="bass"> Bass Guitar</label>
                         <label><input type="checkbox" name="instruments" value="drums"> Drums</label>
                         <label><input type="checkbox" name="instruments" value="trumpet"> Trumpet</label>
